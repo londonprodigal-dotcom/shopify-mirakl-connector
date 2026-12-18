@@ -39,7 +39,7 @@ interface R {
   };
 }
 
-export async function bulkResubmitBrokenListings(opts: { dryRun: boolean; limit?: number }): Promise<void> {
+export async function bulkResubmitBrokenListings(opts: { dryRun: boolean; limit?: number; numericOnly?: boolean }): Promise<void> {
   const config = loadConfig();
   const shopify = new ShopifyClient(config);
   const mirakl = new MiraklClient(config);
@@ -74,7 +74,11 @@ export async function bulkResubmitBrokenListings(opts: { dryRun: boolean; limit?
       const v = edge.node;
       const sku = v.sku ?? '';
       if (v.product.status !== 'ACTIVE') continue;
-      if (!NUMERIC_SKU_RE.test(sku)) continue;
+      // Text SKUs (e.g. PEPPI-WINTER-CHECK_GREEN_08) are ~70% of the Debenhams range and
+      // were previously skipped, leaving most catalogue orphans unreachable. Include all
+      // non-empty SKUs unless --numeric-only is passed.
+      if (!sku.trim()) continue;
+      if (opts.numericOnly && !NUMERIC_SKU_RE.test(sku)) continue;
       if (liveMiraklSkus.has(sku)) continue;
       const tagsLower = (v.product.tags ?? []).map(t => t.toLowerCase());
       if (!tagsLower.includes('debenhams')) continue;

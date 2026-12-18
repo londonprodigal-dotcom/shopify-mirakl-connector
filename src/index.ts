@@ -213,12 +213,13 @@ admin
 
 admin
   .command('bulk-resubmit-broken-listings')
-  .description('Enqueue batch_sync (PA01) for active+debenhams+sale-tagged Louche variants whose numeric SKUs are NOT on Mirakl')
+  .description('Enqueue batch_sync (PA01) for active+debenhams+sale-tagged Louche variants whose SKUs are NOT on Mirakl')
   .option('--dry-run', 'Show the plan without enqueueing a job', false)
   .option('--limit <n>', 'Canary: cap to first N products (alphabetical by handle, deterministic)', (v: string) => parseInt(v, 10))
-  .action(async (opts: { dryRun: boolean; limit?: number }) => {
+  .option('--numeric-only', 'Restrict to numeric SKUs (legacy behaviour)', false)
+  .action(async (opts: { dryRun: boolean; limit?: number; numericOnly: boolean }) => {
     const { bulkResubmitBrokenListings } = await import('./admin/bulkResubmitBrokenListings');
-    await bulkResubmitBrokenListings({ dryRun: !!opts.dryRun, limit: opts.limit });
+    await bulkResubmitBrokenListings({ dryRun: !!opts.dryRun, limit: opts.limit, numericOnly: !!opts.numericOnly });
   });
 
 admin
