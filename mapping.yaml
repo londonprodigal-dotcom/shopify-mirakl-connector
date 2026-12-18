@@ -238,6 +238,9 @@ colourFacetMappings:
   "Olive": "Green"
   "Pale Green": "Green"
   "Teal": "Green"
+  "Sea Green": "Green"
+  "Seagreen": "Green"
+  "SEA GREEN": "Green"
   # Grey
   "Charcoal": "Grey"
   "Dark Grey": "Grey"
