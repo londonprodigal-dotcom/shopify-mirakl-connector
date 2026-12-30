@@ -4,6 +4,7 @@ import { ShopifyClient } from '../../shopifyClient';
 import { query } from '../../db/pool';
 import { enqueueJob } from '../../queue/enqueue';
 import { logger } from '../../logger';
+import { toSyncedMiraklSku } from '../../utils/skuRemap';
 
 /**
  * Hourly sweep: for each SKU in pending_catalog that has seen a Shopify
@@ -59,7 +60,7 @@ export async function handleResurrectionPoll(_payload: Record<string, unknown>):
   const resurrected: string[] = [];
   const stillOrphan: string[] = [];
   for (const sku of touchedSkus) {
-    if (activeMiraklSkus.has(sku)) resurrected.push(sku);
+    if (activeMiraklSkus.has(toSyncedMiraklSku(sku))) resurrected.push(sku);
     else stillOrphan.push(sku);
   }
 

@@ -1,6 +1,7 @@
 import { loadConfig } from '../../config';
 import { MiraklClient } from '../../miraklClient';
 import { logger } from '../../logger';
+import { fromSyncedMiraklSku } from '../../utils/skuRemap';
 import { TerminalMiraklError } from '../../queue/types';
 
 /**
@@ -42,7 +43,7 @@ export async function handleRefundSync(payload: Record<string, unknown>): Promis
   }> = [];
 
   for (const item of webhookLines) {
-    const matchingLine = orderLines.find(l => l.offer_sku === item.sku);
+    const matchingLine = orderLines.find(l => fromSyncedMiraklSku(l.offer_sku) === item.sku);
     if (!matchingLine) {
       logger.warn('refund_sync: could not find Mirakl order line for SKU', {
         miraklOrderId,

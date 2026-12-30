@@ -3,7 +3,7 @@ import { MiraklClient } from '../../miraklClient';
 import { ShopifyClient } from '../../shopifyClient';
 import { getPool, query } from '../../db/pool';
 import { applyStockBuffer } from './stockUpdate';
-import { toMiraklSku } from '../../utils/skuRemap';
+import { fromSyncedMiraklSku, toMiraklSku } from '../../utils/skuRemap';
 import { logger } from '../../logger';
 
 // Advisory lock ID — arbitrary fixed number, must be unique per lock purpose.
@@ -150,7 +150,7 @@ export async function handleStockReconcile(_payload: Record<string, unknown>): P
       // delist when the qualifying set is implausibly small OR when the
       // delist would hit more than a fraction of the live offers.
       const liveOffers = [...miraklMap.values()].filter(o => o.quantity > 0).length;
-      const delistCandidates = [...miraklMap.entries()].filter(([s, o]) => o.quantity > 0 && !qualifyingSkus.has(s)).length;
+      const delistCandidates = [...miraklMap.entries()].filter(([s, o]) => o.quantity > 0 && !qualifyingSkus.has(fromSyncedMiraklSku(s))).length;
       const { delistMinQualifyingSkus, delistMaxFraction } = config.hardening;
       const tooFewQualifying = qualifyingSkus.size < delistMinQualifyingSkus;
       const tooManyDelists = liveOffers > 0 && delistCandidates > 20 && delistCandidates / liveOffers > delistMaxFraction;
@@ -167,7 +167,7 @@ export async function handleStockReconcile(_payload: Record<string, unknown>): P
       }
 
       for (const [sku, miraklOffer] of miraklMap) {
-        if (!qualifyingSkus.has(sku) && miraklOffer.quantity > 0) {
+        if (!qualifyingSkus.has(fromSyncedMiraklSku(sku)) && miraklOffer.quantity > 0) {
           if (correctedSkus.has(sku)) {
             // Already queued from drift correction — override to qty=0 (delist takes priority)
             const existing = batchCorrections.find(c => c.sku === sku);

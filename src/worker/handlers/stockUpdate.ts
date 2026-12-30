@@ -2,6 +2,7 @@ import { loadConfig } from '../../config';
 import { MiraklClient } from '../../miraklClient';
 import { query } from '../../db/pool';
 import { logger } from '../../logger';
+import { toSyncedMiraklSku } from '../../utils/skuRemap';
 import { TerminalMiraklError } from '../../queue/types';
 
 export function applyStockBuffer(shopifyQty: number, buffer: number, holdbackLastN: number): number {
@@ -39,7 +40,7 @@ export async function handleStockUpdate(payload: Record<string, unknown>): Promi
   // Push stock update and verify Mirakl accepted it.
   // pushStockUpdate returns import_id. pollUntilDone waits for COMPLETE/FAILED.
   // If poll times out or import fails, exception propagates → job retries.
-  const importId = await mirakl.pushStockUpdate(sku, miraklQty);
+  const importId = await mirakl.pushStockUpdate(toSyncedMiraklSku(sku), miraklQty);
   const result = await mirakl.pollUntilDone(importId, 'offers');
 
   if (result.lines_in_error > 0) {

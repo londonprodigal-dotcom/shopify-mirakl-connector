@@ -37,6 +37,25 @@ export function toShopifySku(miraklSku: string): string {
   return reverseMap.get(miraklSku) ?? miraklSku;
 }
 
+/**
+ * Renames that every sync path honours (stock updates, reconcile delist,
+ * resurrection poll, refunds). Older suffixes such as -V2 are deliberately left
+ * out: some of those offers sit on the wrong product page, and honouring them
+ * would put stock back on sale there.
+ */
+const SYNCED_SUFFIX = '-V3';
+
+/** Shopify SKU → Mirakl SKU, for synced renames only. */
+export function toSyncedMiraklSku(shopifySku: string): string {
+  const mapped = forwardMap.get(shopifySku);
+  return mapped?.endsWith(SYNCED_SUFFIX) ? mapped : shopifySku;
+}
+
+/** Mirakl SKU → Shopify SKU, for synced renames only. */
+export function fromSyncedMiraklSku(miraklSku: string): string {
+  return miraklSku.endsWith(SYNCED_SUFFIX) ? toShopifySku(miraklSku) : miraklSku;
+}
+
 export function getRemapCount(): number {
   return forwardMap.size;
 }
