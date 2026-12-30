@@ -13,6 +13,7 @@ export type JobType =
   | 'weekly_triage'
   | 'restore_delisted'
   | 'relist_offers'
+  | 'delete_offers'
   | 'webhook_health'
   | 'order_sweep';
 
@@ -95,6 +96,7 @@ export const RETRY_CONFIG: Record<JobType, { maxAttempts: number; baseDelayMs: n
   restore_delisted:  { maxAttempts: 2, baseDelayMs: 60_000, maxDelayMs: 60_000 },
   // One attempt: a half-done OF01 must not be blindly re-sent.
   relist_offers:     { maxAttempts: 1, baseDelayMs: 60_000, maxDelayMs: 60_000 },
+  delete_offers:     { maxAttempts: 1, baseDelayMs: 60_000, maxDelayMs: 60_000 },
   // Both recurring; the next scheduled run is the retry.
   webhook_health:    { maxAttempts: 2, baseDelayMs: 120_000, maxDelayMs: 300_000 },
   order_sweep:       { maxAttempts: 2, baseDelayMs: 120_000, maxDelayMs: 300_000 },

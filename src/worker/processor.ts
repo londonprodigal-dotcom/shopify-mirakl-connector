@@ -13,6 +13,7 @@ import { handleResurrectionPoll } from './handlers/resurrectionPoller';
 import { handleWeeklyTriage } from './handlers/weeklyTriage';
 import { handleRestoreDelisted } from './handlers/restoreDelisted';
 import { handleRelistOffers } from './handlers/relistOffers';
+import { handleDeleteOffers } from './handlers/deleteOffers';
 import { handleWebhookHealth } from './handlers/webhookHealth';
 import { handleOrderSweep } from './handlers/orderSweep';
 import { logger } from '../logger';
@@ -34,6 +35,7 @@ const handlers: Record<string, Handler> = {
   weekly_triage: handleWeeklyTriage,
   restore_delisted: handleRestoreDelisted,
   relist_offers: handleRelistOffers,
+  delete_offers: handleDeleteOffers,
   webhook_health: handleWebhookHealth,
   order_sweep: handleOrderSweep,
 };

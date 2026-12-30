@@ -255,6 +255,20 @@ export class MiraklClient {
     return outPath;
   }
 
+  // ─── Delete offers (OF01 update-delete=D) ─────────────────────────────────
+
+  async deleteOffers(skus: string[]): Promise<string | number> {
+    const csv = '\uFEFF' + 'offer-sku\tupdate-delete\r\n' + skus.map(s => `${s}\tD`).join('\r\n') + '\r\n';
+    const form = new FormData();
+    form.append('file', Buffer.from(csv, 'utf8'), { filename: `delete-offers-${Date.now()}.csv`, contentType: 'text/csv' });
+    const { data } = await this.http.post<{ import_id: string | number }>('/api/offers/imports', form, {
+      headers: { ...form.getHeaders() },
+      params: { ...this.shopParam(), import_mode: 'NORMAL' },
+    });
+    logger.info('Offer delete accepted', { importId: data.import_id, count: skus.length });
+    return data.import_id;
+  }
+
   // ─── Push a single-SKU stock update (used by inventory webhook) ────────────
 
   /**
