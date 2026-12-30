@@ -5,12 +5,13 @@ import { loadConfig, loadMappingConfig } from '../../config';
 import { ShopifyClient } from '../../shopifyClient';
 import { MiraklClient } from '../../miraklClient';
 import { loadTemplates } from '../../templates/templateReader';
-import { mapProductToRows } from '../../mappers/productMapper';
+import { mapProductToRows, normaliseHeaderKey } from '../../mappers/productMapper';
 import { mapOfferToRows } from '../../mappers/offerMapper';
 import { writeCsv } from '../../exporters/csvExporter';
 import { MiraklRow } from '../../types';
 import { query } from '../../db/pool';
 import { logger } from '../../logger';
+import { toMiraklSku } from '../../utils/skuRemap';
 
 /**
  * Full PA01 + OF01 sync running entirely on Railway.
@@ -23,11 +24,16 @@ import { logger } from '../../logger';
  * PA01 batch to products that contain at least one variant SKU in the filter.
  * Used by `admin bulk-resubmit-broken-listings` to surgically re-submit the
  * broken-listings set without resubmitting the entire Louche catalogue.
+ *
+ * With `payload.exactSkus: true`, offers (price + stock) go out ONLY for the SKUs
+ * in the filter, not their sister sizes. Product rows still cover the whole style.
  */
 export async function handleBatchSync(payload: Record<string, unknown>): Promise<void> {
   const skuFilter = Array.isArray(payload.skuFilter)
     ? new Set((payload.skuFilter as unknown[]).filter((s): s is string => typeof s === 'string'))
     : null;
+  const exactSkus = payload.exactSkus === true;
+  if (exactSkus && !skuFilter?.size) throw new Error('[batch_sync] exactSkus needs a non-empty skuFilter');
   const config = loadConfig();
   const mapping = loadMappingConfig();
   const shopify = new ShopifyClient(config);
@@ -81,7 +87,7 @@ export async function handleBatchSync(payload: Record<string, unknown>): Promise
 
     // ─── Map to Mirakl rows ──────────────────────────────────────────────
     const allProductRows: MiraklRow[] = [];
-    const allOfferRows: MiraklRow[] = [];
+    let allOfferRows: MiraklRow[] = [];
     let skipped = 0;
     let failed = 0;
 
@@ -101,6 +107,10 @@ export async function handleBatchSync(payload: Record<string, unknown>): Promise
           error: err instanceof Error ? err.message : String(err),
         });
       }
+    }
+
+    if (exactSkus && skuFilter) {
+      allOfferRows = keepExactOffers(allOfferRows, offerHeaders, skuFilter);
     }
 
     logger.info('[batch_sync] Mapping complete', {
@@ -177,4 +187,16 @@ export async function handleBatchSync(payload: Record<string, unknown>): Promise
       fs.rmSync(tmpDir, { recursive: true, force: true });
     } catch { /* ignore cleanup errors */ }
   }
+}
+
+/** Offer rows for exactly the listed Shopify SKUs; throws if any is missing. */
+export function keepExactOffers(rows: MiraklRow[], headers: string[], skus: Set<string>): MiraklRow[] {
+  const skuKey = headers.find(h => normaliseHeaderKey(h) === 'sku');
+  if (!skuKey) throw new Error('[batch_sync] exactSkus: offer template has no sku column');
+  const wanted = new Set([...skus].map(toMiraklSku));
+  const kept = rows.filter(r => wanted.has(String(r[skuKey] ?? '')));
+  if (kept.length !== wanted.size) {
+    throw new Error(`[batch_sync] exactSkus: expected ${wanted.size} offers, mapped ${kept.length}`);
+  }
+  return kept;
 }
