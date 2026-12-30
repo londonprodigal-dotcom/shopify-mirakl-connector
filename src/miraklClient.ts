@@ -255,10 +255,12 @@ export class MiraklClient {
     return outPath;
   }
 
-  // ─── Delete offers (OF01 update-delete=D) ─────────────────────────────────
+  // ─── Delete offers (OF01 update-delete=delete) ─────────────────────────────────
 
+  // The value must be the word 'delete': Mirakl reports 'D' as a successful line
+  // but deletes nothing (import 72329854, offer_deleted: 0).
   async deleteOffers(skus: string[]): Promise<string | number> {
-    const csv = '\uFEFF' + 'offer-sku\tupdate-delete\r\n' + skus.map(s => `${s}\tD`).join('\r\n') + '\r\n';
+    const csv = '\uFEFF' + 'offer-sku\tupdate-delete\r\n' + skus.map(s => `${s}\tdelete`).join('\r\n') + '\r\n';
     const form = new FormData();
     form.append('file', Buffer.from(csv, 'utf8'), { filename: `delete-offers-${Date.now()}.csv`, contentType: 'text/csv' });
     const { data } = await this.http.post<{ import_id: string | number }>('/api/offers/imports', form, {

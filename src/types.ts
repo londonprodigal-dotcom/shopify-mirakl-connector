@@ -120,6 +120,7 @@ export interface MiraklImportStatus {
   lines_in_error: number;
   lines_in_success: number;
   lines_in_warning?: number;
+  offer_deleted?: number;
   date_created?: string;
   date_updated?: string;
 }

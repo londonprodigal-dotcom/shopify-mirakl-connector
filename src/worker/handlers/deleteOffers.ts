@@ -7,7 +7,7 @@ import { logger } from '../../logger';
 const MAX_SKUS = 50;
 
 /**
- * One-shot: delete an explicit list of Mirakl offers (OF01 update-delete=D).
+ * One-shot: delete an explicit list of Mirakl offers (OF01 update-delete=delete).
  *
  * An offer stays bound to the EAN it was created with, so when a Shopify
  * barcode is corrected afterwards the offer keeps selling on the old product's
@@ -43,9 +43,13 @@ export async function handleDeleteOffers(payload: Record<string, unknown>): Prom
     summary.importId = importId;
     summary.linesOk = result.lines_in_success ?? 0;
     summary.linesError = result.lines_in_error ?? 0;
+    summary.offersDeleted = result.offer_deleted ?? 0;
 
-    // Keep the remap if anything failed: the suffixed offer may still exist.
-    if (summary.linesError === 0 && clearRemap.length > 0) {
+    // Trust Mirakl's deleted count, not the line count. Keep the remap unless
+    // every offer went: the suffixed offer may still exist.
+    const allDeleted = summary.offersDeleted === skus.length;
+    summary.allDeleted = allDeleted;
+    if (allDeleted && clearRemap.length > 0) {
       const removed = await query(`DELETE FROM sku_remap WHERE shopify_sku = ANY($1)`, [clearRemap]);
       summary.remapRemoved = removed.rowCount;
       await loadRemapCache();
